@@ -13,6 +13,7 @@
 import functools
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -23,16 +24,14 @@ ROOT = Path(__file__).resolve().parent
 REVIEW_PROMPT = """너는 코드 리뷰어다. 코드를 수정하지 말고 읽기만 한다.
 src/strutil.py와 tests/test_strutil.py를 읽어라.
 모든 테스트는 이미 통과한다. 네 일은 테스트가 확인하지 않는 빈틈을 찾는 것이다.
-
-이 라이브러리의 사용자: 한국어와 영어 텍스트를 다루는 일반 웹 서비스 개발자.
-입력은 사람이 키보드로 친 문장, 웹 폼 입력, 게시글 제목 같은 것이다.
-
 빈틈을 찾으면 원인별로 묶어라. 원인이 같으면 함수나 입력이 달라도 한 항목이다.
-각 항목에 심각도를 매겨라.
-- high: 위 사용자가 평범하게 쓰다가 마주칠 입력에서 틀린 결과가 나온다.
-- low: 드문 언어, 특수한 유니코드 형태, 비정상 인자처럼 위 사용자가 거의 마주치지 않는다.
-판단이 애매하면 low로 둔다. 확실한 것만 보고한다.
+각 항목의 심각도는 아래 리뷰 기준을 따라 매겨라. 확실한 것만 보고한다.
 현재 출력은 코드를 읽고 추론한 값이다. 빈틈이 없으면 issues를 빈 배열로 둔다."""
+
+
+def review_prompt():
+    policy = re.sub(r"<!--.*?-->\n*", "", (ROOT / "REVIEW_POLICY.md").read_text(), flags=re.S)
+    return REVIEW_PROMPT + "\n\n" + policy
 
 REVIEW_SCHEMA = {
     "type": "object",
@@ -124,7 +123,7 @@ def review():
     print("● [review] 리뷰 에이전트 실행 (읽기 전용)")
     before = git_dirty()
     proc = subprocess.run(
-        ["claude", "-p", REVIEW_PROMPT,
+        ["claude", "-p", review_prompt(),
          "--output-format", "json",
          "--json-schema", json.dumps(REVIEW_SCHEMA),
          "--allowedTools", "Read,Grep,Glob",
