@@ -24,6 +24,8 @@ def camel_to_snake(name):
 
 
 def truncate(text, limit):
+    if limit < 0:
+        return ""
     if len(text) <= limit:
         return text
     if limit < 3:
