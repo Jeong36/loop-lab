@@ -24,7 +24,9 @@ def camel_to_snake(name):
 
 
 def truncate(text, limit):
-    raise NotImplementedError
+    if len(text) <= limit:
+        return text
+    return text[: max(limit - 3, 0)] + "..."
 
 
 def caesar(text, shift):
