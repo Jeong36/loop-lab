@@ -9,6 +9,9 @@ class TestSlugify(unittest.TestCase):
     def test_strips_symbols_and_collapses(self):
         self.assertEqual(s.slugify("  Loop & Graph!!  2026 "), "loop-graph-2026")
 
+    def test_keeps_korean(self):
+        self.assertEqual(s.slugify("루프 엔지니어링: Loop!"), "루프-엔지니어링-loop")
+
 
 class TestIsPalindrome(unittest.TestCase):
     def test_ignores_case_and_spaces(self):
