@@ -22,6 +22,9 @@ class TestWordCount(unittest.TestCase):
     def test_counts_lowercased_words(self):
         self.assertEqual(s.word_count("a B a, b! c"), {"a": 2, "b": 2, "c": 1})
 
+    def test_counts_korean_words(self):
+        self.assertEqual(s.word_count("루프 그래프, 루프! Loop"), {"루프": 2, "그래프": 1, "loop": 1})
+
 
 class TestCamelToSnake(unittest.TestCase):
     def test_simple(self):
