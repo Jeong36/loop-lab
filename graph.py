@@ -29,9 +29,29 @@ src/strutil.py와 tests/test_strutil.py를 읽어라.
 현재 출력은 코드를 읽고 추론한 값이다. 빈틈이 없으면 issues를 빈 배열로 둔다."""
 
 
-def review_prompt():
+def known_causes():
+    """judgments.jsonl에서 원인별 가장 최근 판정을 모은다."""
+    log = ROOT / "judgments.jsonl"
+    known = {}
+    if log.exists():
+        for line in log.read_text().splitlines():
+            if line:
+                e = json.loads(line)
+                known[e["issue"]["cause_id"]] = e
+    return known
+
+
+def review_prompt(include_known=True):
     policy = re.sub(r"<!--.*?-->\n*", "", (ROOT / "REVIEW_POLICY.md").read_text(), flags=re.S)
-    return REVIEW_PROMPT + "\n\n" + policy
+    prompt = REVIEW_PROMPT + "\n\n" + policy
+    known = known_causes() if include_known else {}
+    if known:
+        rows = "\n".join(f"- {cid} (사람 판정: {e['human_severity']}): {e['issue']['root_cause']}"
+                         for cid, e in known.items())
+        prompt += ("\n\n# 이미 사람이 판정한 원인\n\n"
+                   "같은 원인을 다시 찾으면 아래 cause_id를 그대로 쓰고, 심각도는 사람 판정을 따른다.\n"
+                   "새 원인이면 영어 소문자와 하이픈으로 짧은 cause_id를 새로 짓는다.\n\n" + rows + "\n")
+    return prompt
 
 REVIEW_SCHEMA = {
     "type": "object",
@@ -41,6 +61,7 @@ REVIEW_SCHEMA = {
             "items": {
                 "type": "object",
                 "properties": {
+                    "cause_id": {"type": "string"},
                     "root_cause": {"type": "string"},
                     "severity": {"type": "string", "enum": ["high", "low"]},
                     "functions": {"type": "array", "items": {"type": "string"}},
@@ -58,7 +79,7 @@ REVIEW_SCHEMA = {
                     },
                     "severity_reason": {"type": "string"},
                 },
-                "required": ["root_cause", "severity", "functions", "examples", "severity_reason"],
+                "required": ["cause_id", "root_cause", "severity", "functions", "examples", "severity_reason"],
             },
         }
     },
@@ -144,7 +165,7 @@ def review():
     print(f"   원인 {len(issues)}개 (high {len(high)}, low {len(issues) - len(high)}) · "
           f"비용 ${data['total_cost_usd']:.2f} · review.json에 저장")
     for i in issues:
-        print(f"   - [{i['severity']}] {i['root_cause']}")
+        print(f"   - [{i['severity']}] {i['cause_id']}: {i['root_cause'][:60]}...")
     return "HUMAN" if high else "DONE"
 
 

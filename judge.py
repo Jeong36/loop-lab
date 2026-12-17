@@ -22,14 +22,14 @@ SEVERITIES = ("high", "low")
 def judged_causes():
     if not LOG.exists():
         return set()
-    return {json.loads(line)["issue"]["root_cause"] for line in LOG.read_text().splitlines() if line}
+    return {json.loads(line)["issue"]["cause_id"] for line in LOG.read_text().splitlines() if line}
 
 
 def show(issues):
     done = judged_causes()
     for n, issue in enumerate(issues, 1):
-        mark = "판정함" if issue["root_cause"] in done else "미판정"
-        print(f"[{n}] {issue['severity']:<4} ({mark}) {', '.join(issue['functions'])}")
+        mark = "판정함" if issue["cause_id"] in done else "미판정"
+        print(f"[{n}] {issue['severity']:<4} ({mark}) {issue['cause_id']} · {', '.join(issue['functions'])}")
         print(f"    원인: {issue['root_cause']}")
         print(f"    리뷰어 근거: {issue['severity_reason']}")
         ex = issue["examples"][0]
