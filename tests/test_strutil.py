@@ -44,6 +44,29 @@ class TestWordCount(unittest.TestCase):
             {"루프": 2, "don't": 1, "stop": 1},
         )
 
+    # 사람 결정 1: 둥근 아포스트로피(U+2019)는 곧은 아포스트로피와 같고, 키는 곧은 것으로 통일
+    def test_curly_apostrophe_contraction_is_one_word(self):
+        self.assertEqual(s.word_count("Don\u2019t stop"), {"don't": 1, "stop": 1})
+
+    def test_curly_and_straight_apostrophe_merge_into_one_key(self):
+        self.assertEqual(s.word_count("don't Don\u2019t"), {"don't": 2})
+
+    def test_result_keys_never_contain_curly_apostrophe(self):
+        result = s.word_count("it\u2019s Don\u2019t rock\u2019n\u2019roll")
+        self.assertEqual(result, {"it's": 1, "don't": 1, "rock'n'roll": 1})
+        for key in result:
+            self.assertNotIn("\u2019", key)
+
+    def test_curly_apostrophe_at_word_edges_is_not_part_of_word(self):
+        # 곧은 아포스트로피처럼, 단어 앞뒤에 붙은 것은 단어에 포함되지 않는다
+        self.assertEqual(s.word_count("\u2019loop\u2019 'loop'"), {"loop": 2})
+
+    def test_curly_apostrophe_with_korean_and_punctuation(self):
+        self.assertEqual(
+            s.word_count("루프, DON\u2019T! don't. 루프"),
+            {"루프": 2, "don't": 2},
+        )
+
 
 class TestCamelToSnake(unittest.TestCase):
     def test_simple(self):
@@ -80,6 +103,33 @@ class TestTruncate(unittest.TestCase):
 
     def test_short_text_with_small_limit_unchanged(self):
         self.assertEqual(s.truncate("hi", 2), "hi")
+
+    # 사람 결정 2: limit가 음수면 빈 문자열
+    def test_negative_limit_returns_empty(self):
+        self.assertEqual(s.truncate("hello world", -2), "")
+
+    def test_negative_limit_on_empty_text(self):
+        self.assertEqual(s.truncate("", -1), "")
+
+    def test_limit_minus_one_is_empty(self):
+        # 음수 경계: -1 은 마지막 글자만 빼는 슬라이스가 아니라 빈 문자열이어야 한다
+        self.assertEqual(s.truncate("hello world", -1), "")
+
+    def test_negative_limit_on_short_text_is_empty(self):
+        self.assertEqual(s.truncate("hi", -1), "")
+
+    def test_any_negative_limit_is_empty(self):
+        for text in ["", "a", "hi", "hello world"]:
+            for limit in range(-15, 0):
+                with self.subTest(text=text, limit=limit):
+                    self.assertEqual(s.truncate(text, limit), "")
+
+    def test_non_negative_limits_keep_existing_behavior(self):
+        # 0 이상 경계에서는 기존 동작 유지
+        self.assertEqual(s.truncate("hello world", 0), "")
+        self.assertEqual(s.truncate("hello world", 1), "h")
+        self.assertEqual(s.truncate("hello world", 3), "...")
+        self.assertEqual(s.truncate("hello world", 11), "hello world")
 
 
 class TestCaesar(unittest.TestCase):
