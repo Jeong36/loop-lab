@@ -6,7 +6,8 @@ def slugify(text):
 
 
 def is_palindrome(text):
-    raise NotImplementedError
+    chars = [c for c in text.lower() if c.isalnum()]
+    return chars == chars[::-1]
 
 
 def word_count(text):
