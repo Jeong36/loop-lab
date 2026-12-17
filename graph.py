@@ -4,8 +4,8 @@
   decisions.md 없음 ─────────────────────────────────────────> [implement]
                                        └──이미 통과──> NO_RED
 
-  [implement] ──통과──> [review] ──빈틈 없음──> DONE
-       │                    └────빈틈 있음──> HUMAN (review.json을 사람이 검토)
+  [implement] ──통과──> [review] ──high 없음──> DONE (low는 review.json에 기록만)
+       │                    └────high 있음──> HUMAN (review.json을 사람이 검토)
        └──실패──> STUCK
 
 노드는 함수, 엣지는 각 함수가 돌려주는 다음 노드 이름이다.
@@ -23,30 +23,47 @@ ROOT = Path(__file__).resolve().parent
 REVIEW_PROMPT = """너는 코드 리뷰어다. 코드를 수정하지 말고 읽기만 한다.
 src/strutil.py와 tests/test_strutil.py를 읽어라.
 모든 테스트는 이미 통과한다. 네 일은 테스트가 확인하지 않는 빈틈을 찾는 것이다.
-함수 이름과 테스트에서 드러나는 의도를 기준으로, 사용자가 당연히 기대할 만한데
-지금 코드가 틀리게 처리하는 입력을 찾아라.
-확실한 것만 보고하고, 각 항목에 입력과 현재 출력, 기대 출력을 적어라.
-현재 출력은 코드를 읽고 추론한 값이다. 빈틈이 없으면 gaps를 빈 배열로 둔다."""
+
+이 라이브러리의 사용자: 한국어와 영어 텍스트를 다루는 일반 웹 서비스 개발자.
+입력은 사람이 키보드로 친 문장, 웹 폼 입력, 게시글 제목 같은 것이다.
+
+빈틈을 찾으면 원인별로 묶어라. 원인이 같으면 함수나 입력이 달라도 한 항목이다.
+각 항목에 심각도를 매겨라.
+- high: 위 사용자가 평범하게 쓰다가 마주칠 입력에서 틀린 결과가 나온다.
+- low: 드문 언어, 특수한 유니코드 형태, 비정상 인자처럼 위 사용자가 거의 마주치지 않는다.
+판단이 애매하면 low로 둔다. 확실한 것만 보고한다.
+현재 출력은 코드를 읽고 추론한 값이다. 빈틈이 없으면 issues를 빈 배열로 둔다."""
 
 REVIEW_SCHEMA = {
     "type": "object",
     "properties": {
-        "gaps": {
+        "issues": {
             "type": "array",
             "items": {
                 "type": "object",
                 "properties": {
-                    "function": {"type": "string"},
-                    "input": {"type": "string"},
-                    "current_output": {"type": "string"},
-                    "expected_output": {"type": "string"},
-                    "why": {"type": "string"},
+                    "root_cause": {"type": "string"},
+                    "severity": {"type": "string", "enum": ["high", "low"]},
+                    "functions": {"type": "array", "items": {"type": "string"}},
+                    "examples": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "input": {"type": "string"},
+                                "current_output": {"type": "string"},
+                                "expected_output": {"type": "string"},
+                            },
+                            "required": ["input", "current_output", "expected_output"],
+                        },
+                    },
+                    "severity_reason": {"type": "string"},
                 },
-                "required": ["function", "input", "current_output", "expected_output", "why"],
+                "required": ["root_cause", "severity", "functions", "examples", "severity_reason"],
             },
         }
     },
-    "required": ["gaps"],
+    "required": ["issues"],
 }
 
 
@@ -122,17 +139,21 @@ def review():
     if data.get("is_error") or data.get("structured_output") is None:
         sys.exit(f"🚫 리뷰 실패: {data.get('subtype')} {data.get('errors')}")
 
-    gaps = data["structured_output"]["gaps"]
-    (ROOT / "review.json").write_text(json.dumps(gaps, ensure_ascii=False, indent=2) + "\n")
-    print(f"   빈틈 {len(gaps)}개 · 비용 ${data['total_cost_usd']:.2f} · review.json에 저장")
-    return "HUMAN" if gaps else "DONE"
+    issues = data["structured_output"]["issues"]
+    (ROOT / "review.json").write_text(json.dumps(issues, ensure_ascii=False, indent=2) + "\n")
+    high = [i for i in issues if i["severity"] == "high"]
+    print(f"   원인 {len(issues)}개 (high {len(high)}, low {len(issues) - len(high)}) · "
+          f"비용 ${data['total_cost_usd']:.2f} · review.json에 저장")
+    for i in issues:
+        print(f"   - [{i['severity']}] {i['root_cause']}")
+    return "HUMAN" if high else "DONE"
 
 
 NODES = {"write_tests": write_tests, "check_red": check_red,
          "implement": implement, "review": review}
 TERMINAL = {
-    "DONE": "✅ 테스트 통과, 리뷰어가 찾은 빈틈 없음",
-    "HUMAN": "✋ 리뷰어가 빈틈을 찾음. review.json을 보고 어떤 테스트를 추가할지 사람이 정할 차례",
+    "DONE": "✅ 테스트 통과, high 빈틈 없음 (low는 review.json에 기록)",
+    "HUMAN": "✋ 리뷰어가 high 빈틈을 찾음. review.json을 보고 어떤 테스트를 추가할지 사람이 정할 차례",
     "NO_RED": "⚠️ 새 테스트가 지금 코드에서 이미 통과함. 결정이 테스트에 담겼는지 사람이 확인할 차례",
     "STUCK": "⚠️ 루프가 테스트를 통과시키지 못함. 사람이 확인할 차례",
 }
