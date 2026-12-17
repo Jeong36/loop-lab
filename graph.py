@@ -152,8 +152,8 @@ def review():
 NODES = {"write_tests": write_tests, "check_red": check_red,
          "implement": implement, "review": review}
 TERMINAL = {
-    "DONE": "✅ 테스트 통과, high 빈틈 없음 (low는 review.json에 기록)",
-    "HUMAN": "✋ 리뷰어가 high 빈틈을 찾음. review.json을 보고 어떤 테스트를 추가할지 사람이 정할 차례",
+    "DONE": "✅ 테스트 통과, high 빈틈 없음 (low는 review.json에 기록). 판정 기록은 python3 judge.py",
+    "HUMAN": "✋ 리뷰어가 high 빈틈을 찾음. review.json을 보고 어떤 테스트를 추가할지 사람이 정할 차례. 판정 기록은 python3 judge.py",
     "NO_RED": "⚠️ 새 테스트가 지금 코드에서 이미 통과함. 결정이 테스트에 담겼는지 사람이 확인할 차례",
     "STUCK": "⚠️ 루프가 테스트를 통과시키지 못함. 사람이 확인할 차례",
 }
