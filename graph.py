@@ -6,12 +6,14 @@
 
 노드는 함수, 엣지는 각 함수가 돌려주는 다음 노드 이름이다.
 """
+import functools
 import json
 import os
 import subprocess
 import sys
 from pathlib import Path
 
+print = functools.partial(print, flush=True)
 ROOT = Path(__file__).resolve().parent
 
 REVIEW_PROMPT = """너는 코드 리뷰어다. 코드를 수정하지 말고 읽기만 한다.
