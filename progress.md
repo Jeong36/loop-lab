@@ -2,3 +2,4 @@
 (각 회차가 한 줄씩 추가한다)
 - [1] slugify / 테스트 2개 통과 (11개 중 2 통과, 9 에러) / 남은 일: is_palindrome, word_count, camel_to_snake, truncate, caesar
 - [2] is_palindrome / 테스트 2개 통과 (11개 중 4 통과, 7 에러) / 남은 일: word_count, camel_to_snake, truncate, caesar
+- [3] word_count / 테스트 1개 통과 (11개 중 5 통과, 6 에러) / 남은 일: camel_to_snake, truncate, caesar
