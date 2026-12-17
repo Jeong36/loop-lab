@@ -1,4 +1,8 @@
-"""루프-리뷰 그래프.
+"""결정-테스트-루프-리뷰 그래프.
+
+  decisions.md 있음 → [write_tests] → [check_red] ──실패 확인──> [implement]
+  decisions.md 없음 ─────────────────────────────────────────> [implement]
+                                       └──이미 통과──> NO_RED
 
   [implement] ──통과──> [review] ──빈틈 없음──> DONE
        │                    └────빈틈 있음──> HUMAN (review.json을 사람이 검토)
@@ -51,6 +55,48 @@ def git_dirty():
     return out.stdout.strip()
 
 
+WRITE_TESTS_PROMPT = """너는 테스트 작성자다. decisions.md에 사람이 내린 결정이 있다.
+각 결정을 tests/test_strutil.py의 테스트로 옮겨라.
+- tests/ 만 수정한다. src/ 는 절대 수정하지 않는다.
+- 기존 테스트는 지우거나 바꾸지 않고, 새 테스트 메서드를 추가만 한다.
+- 결정 하나당 최소 한 개, 결정의 경계 사례까지 확인하는 테스트를 쓴다.
+- 새 테스트는 지금 코드에서 실패해야 정상이다. 통과시키려고 하지 마라."""
+
+
+def write_tests():
+    print("● [write_tests] decisions.md → 테스트 작성 (tests/만 수정 가능)")
+    subprocess.run(
+        ["claude", "-p", WRITE_TESTS_PROMPT,
+         "--permission-mode", "acceptEdits",
+         "--allowedTools", "Read,Edit,Bash(python3 -m unittest:*)",
+         "--max-budget-usd", "2"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    changed = subprocess.run(["git", "status", "--porcelain", "--", "src"], cwd=ROOT,
+                             capture_output=True, text=True).stdout.strip()
+    if changed:
+        subprocess.run(["git", "checkout", "-q", "--", "src"], cwd=ROOT)
+        sys.exit("🚫 테스트 작성자가 src/를 바꿈 → 되돌리고 중단")
+    subprocess.run(["git", "--no-pager", "diff", "--stat", "--", "tests"], cwd=ROOT)
+    return "check_red"
+
+
+def check_red():
+    print("● [check_red] 새 테스트가 지금 코드에서 실패하는지 확인")
+    out = subprocess.run(["python3", "-m", "unittest", "discover", "-s", "tests", "-t", "."],
+                         cwd=ROOT, capture_output=True, text=True)
+    if out.returncode == 0:
+        return "NO_RED"
+    for line in out.stderr.splitlines():
+        if line.startswith(("FAIL:", "ERROR:")):
+            print("   " + line)
+    subprocess.run(["git", "rm", "-q", "decisions.md"], cwd=ROOT)
+    subprocess.run(["git", "add", "tests"], cwd=ROOT)
+    subprocess.run(["git", "commit", "-qm", "test: decisions.md 반영 (write_tests 노드)"], cwd=ROOT)
+    print("   테스트 커밋, decisions.md 소비")
+    return "implement"
+
+
 def implement():
     print("● [implement] loop.sh 실행")
     rc = subprocess.run(["./loop.sh"], cwd=ROOT, env={**os.environ, "MAX": "5"}).returncode
@@ -82,15 +128,17 @@ def review():
     return "HUMAN" if gaps else "DONE"
 
 
-NODES = {"implement": implement, "review": review}
+NODES = {"write_tests": write_tests, "check_red": check_red,
+         "implement": implement, "review": review}
 TERMINAL = {
     "DONE": "✅ 테스트 통과, 리뷰어가 찾은 빈틈 없음",
     "HUMAN": "✋ 리뷰어가 빈틈을 찾음. review.json을 보고 어떤 테스트를 추가할지 사람이 정할 차례",
+    "NO_RED": "⚠️ 새 테스트가 지금 코드에서 이미 통과함. 결정이 테스트에 담겼는지 사람이 확인할 차례",
     "STUCK": "⚠️ 루프가 테스트를 통과시키지 못함. 사람이 확인할 차례",
 }
 
 if __name__ == "__main__":
-    state = "implement"
+    state = "write_tests" if (ROOT / "decisions.md").exists() else "implement"
     while state not in TERMINAL:
         state = NODES[state]()
     print(TERMINAL[state])
