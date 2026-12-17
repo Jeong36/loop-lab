@@ -6,3 +6,4 @@
 - [4] word_count (회귀 수정: 한글 단어 지원, 정규식을 [^\W_]+로 변경) / word_count 테스트 2개 통과 (12개 중 6 통과, 6 에러) / 남은 일: camel_to_snake, truncate, caesar
 - [5] camel_to_snake / 테스트 2개 통과 (12개 중 8 통과, 4 에러) / 남은 일: truncate, caesar
 - [6] truncate / 테스트 2개 통과 (12개 중 10 통과, 2 에러) / 남은 일: caesar
+- [7] caesar / 테스트 2개 통과 (12개 중 12 통과, 0 에러) / 남은 일: 없음 (모든 함수 구현 완료)

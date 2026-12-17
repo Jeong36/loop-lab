@@ -30,4 +30,12 @@ def truncate(text, limit):
 
 
 def caesar(text, shift):
-    raise NotImplementedError
+    out = []
+    for c in text:
+        if "a" <= c <= "z":
+            out.append(chr((ord(c) - ord("a") + shift) % 26 + ord("a")))
+        elif "A" <= c <= "Z":
+            out.append(chr((ord(c) - ord("A") + shift) % 26 + ord("A")))
+        else:
+            out.append(c)
+    return "".join(out)
