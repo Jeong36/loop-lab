@@ -178,7 +178,22 @@ TERMINAL = {
     "STUCK": "⚠️ 루프가 테스트를 통과시키지 못함. 사람이 확인할 차례",
 }
 
+def unjudged():
+    """직전 리뷰에서 사람이 아직 판정하지 않은 원인들."""
+    review = ROOT / "review.json"
+    if not review.exists():
+        return []
+    judged = known_causes()
+    return [i for i in json.loads(review.read_text()) if i["cause_id"] not in judged]
+
+
 if __name__ == "__main__":
+    pending = unjudged()
+    if pending:
+        print("✋ 직전 리뷰에 판정하지 않은 원인이 있어 실행하지 않는다. 다음 리뷰가 review.json을 덮어쓰기 때문이다.")
+        for i in pending:
+            print(f"   - [{i['severity']}] {i['cause_id']}")
+        sys.exit("   python3 judge.py 로 판정한 뒤 다시 실행한다")
     state = "write_tests" if (ROOT / "decisions.md").exists() else "implement"
     while state not in TERMINAL:
         state = NODES[state]()
