@@ -1,4 +1,6 @@
-"""결정-테스트-루프-리뷰 그래프.
+"""결정-테스트-루프-리뷰 그래프. 전체 설명은 README.md.
+
+  시작 전: 직전 review.json에 미판정 원인이 있으면 실행 거부
 
   decisions.md 있음 → [write_tests] → [check_red] ──실패 확인──> [implement]
   decisions.md 없음 ─────────────────────────────────────────> [implement]
